@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# Others:
+*.key
+*.duckdb
+*.sqlite
+data/raw/
+data/*.zip
+.databricks/
+.DS_Store
+Thumbs.db
