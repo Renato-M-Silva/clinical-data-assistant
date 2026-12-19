@@ -13,3 +13,14 @@ Dataset: OHDSI Eunomia GiBleed (OMOP CDM v5.5), synthetic data.
 | 6 | condition_source_value mixes code systems (ICD-10-like and SNOMED) | First rows of the table | Count by pattern (Q8); informs the ICD-10 mapping |
 | 7 | None of the 55 measurement concepts has a numeric value (0 of 44,053 records have value_as_number) | Q7 and Q10 completeness checks | Source values are empty (no conversion failures). Measurements can be counted but not analysed by value |
 | 8 | Only 479 of 65,332 condition records (0.7%) carry an ICD-10-like source code, all one code (K92.2); the other 64,853 use 79 distinct SNOMED-style codes | Q8 pattern check | ICD-10 mapping table will be built for the concepts used in the project; the physio module will carry ICD-10 codes natively |
+
+## Physio module: rule-based checks vs injected anomalies
+
+| Result | Value |
+|--------|-------|
+| Injected anomalies (anomaly_log) | 2,910 across 4 tables, 16 types |
+| Detected by rules | 2,910 (recall 100% for every type) |
+| False positives | 0 |
+| ICD-10 codes missing in data vs removed by generator | 84 vs 84 |
+
+Limitation: the rules were written from the list of injected anomaly types, so the 100% recall is circular. It shows the rules work as specified, not that they would catch unknown problems in real data. Checks 5 and 6 were added as rules that do not come from the answer key.
