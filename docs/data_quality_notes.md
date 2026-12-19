@@ -29,3 +29,5 @@ Dataset: OHDSI Eunomia GiBleed (OMOP CDM v5.5), synthetic data.
 Limitation: the rules were written from the list of injected anomaly types, so the 100% recall is circular. It shows the rules work as specified, not that they would catch unknown problems in real data. Checks 5 and 6 were added as rules that do not come from the answer key.
 
 Contrast between datasets: GiBleed shows systematic problems (99-100% of rows affected by a single issue), while the physio module shows sparse random errors (1-3% per rule). Systematic issues point to dataset limitations; sparse ones to record-level errors to correct.
+
+![Data quality dashboard](img/dq_dashboard.png)
