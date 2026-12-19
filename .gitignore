@@ -232,3 +232,4 @@ data/*.zip
 .databricks/
 .DS_Store
 Thumbs.db
+data/generated/
