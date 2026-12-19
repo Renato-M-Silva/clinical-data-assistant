@@ -22,5 +22,8 @@ Dataset: OHDSI Eunomia GiBleed (OMOP CDM v5.5), synthetic data.
 | Detected by rules | 2,910 (recall 100% for every type) |
 | False positives | 0 |
 | ICD-10 codes missing in data vs removed by generator | 84 vs 84 |
+| Cross-table check | 494 measurements have a date different from their visit; all 494 belong to the 247 visits whose date was shifted into the future (247 x 2 measurements) | An error injected in one table leaves inconsistencies in another; the anomaly log records causes, not downstream effects |
+| Same-day visits | 10 person-days with two visits (20 of 11,573 visits) | Rare; probably overlapping episodes of the same person (to confirm) |
 
 Limitation: the rules were written from the list of injected anomaly types, so the 100% recall is circular. It shows the rules work as specified, not that they would catch unknown problems in real data. Checks 5 and 6 were added as rules that do not come from the answer key.
+
