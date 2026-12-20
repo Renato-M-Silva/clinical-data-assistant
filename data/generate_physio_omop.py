@@ -26,6 +26,8 @@ NEW_INJURY_RATE = 0.30          # chance of an additional episode with another d
 NON_RESPONDER_RATE = 0.10       # share of episodes where the patient barely improves
 REFERENCE_DATE = date(2025, 1, 1)   # fixed "today"; nothing valid is generated after it
 FIRST_YEAR, LAST_YEAR = 2012, 2023  # range of first injury dates
+SIDE_MENTION_RATE = 0.5       # chance that the free text names the side (right / left / bilateral)
+QUALIFIER_MENTION_RATE = 0.5  # chance that the free text names the qualifier (e.g. complete, lumbar)
 
 # OMOP concept ids used below
 GENDER_CONCEPTS = {"M": 8507, "F": 8532}
@@ -34,33 +36,46 @@ PAIN_CONCEPT_ID = 2000000001       # local concept (ids above 2,000,000,000 are 
 MOBILITY_CONCEPT_ID = 2000000002   # local concept
 PERCENT_UNIT_CONCEPT = 8554
 
-# Diagnoses. standard_concept_id comes from the GiBleed concept subset (query Q9);
-# 0 means "no standard concept in our subset" (unmapped), as happens in real data.
+# Diagnoses with full ICD-10-CM codes from the Portuguese official catalogue (v11.0.0).
+# standard_concept_id comes from the GiBleed concept subset (query Q9); 0 = no standard concept in our subset.
+# Each code is a tuple (code, side, qualifier); side is "right", "left", "bilateral" or "" (unspecified).
 DIAGNOSES = [
-    {"name": "Rotator Cuff Tear", "icd10": "M75.1", "concept_id": 4146173, "typical_days": 60,
-     "texts": ["Rotator cuff tear with shoulder pain on overhead movement",
-               "Partial tear of the rotator cuff, limited shoulder elevation",
-               "Shoulder pain and weakness, suspected rotator cuff tear"]},
-    {"name": "ACL Injury", "icd10": "S83.5", "concept_id": 40479768, "typical_days": 120,
-     "texts": ["Anterior cruciate ligament injury of the knee after a twisting movement",
-               "ACL injury with knee instability",
-               "Knee pain and instability, ACL tear"]},
-    {"name": "Lumbar Disc Herniation", "icd10": "M51.2", "concept_id": 0, "typical_days": 90,
-     "texts": ["Lumbar disc herniation with low back pain radiating to the leg",
-               "Low back pain with disc herniation at the lower lumbar levels",
-               "Lumbar radicular pain, disc herniation on imaging"]},
-    {"name": "Cervical Radiculopathy", "icd10": "M54.1", "concept_id": 0, "typical_days": 75,
-     "texts": ["Cervical radiculopathy with neck pain radiating to the arm",
-               "Neck pain with arm numbness, cervical nerve root compression",
-               "Cervical radicular pain and reduced neck mobility"]},
-    {"name": "Ankle Sprain", "icd10": "S93.4", "concept_id": 81151, "typical_days": 45,
-     "texts": ["Lateral ankle sprain after an inversion injury",
-               "Ankle sprain with swelling and pain on weight bearing",
-               "Acute ankle sprain, limited range of motion"]},
-    {"name": "Knee Osteoarthritis", "icd10": "M17.9", "concept_id": 0, "typical_days": 120,
-     "texts": ["Knee osteoarthritis with pain on walking and on stairs",
-               "Degenerative knee joint disease with morning stiffness",
-               "Knee pain and stiffness, osteoarthritis"]},
+    {"name": "Rotator Cuff Tear", "concept_id": 4146173, "typical_days": 60,
+     "codes": [("M75100", "", "unspecified"), ("M75101", "right", "unspecified"), ("M75102", "left", "unspecified"),
+               ("M75110", "", "incomplete"), ("M75111", "right", "incomplete"), ("M75112", "left", "incomplete"),
+               ("M75120", "", "complete"), ("M75121", "right", "complete"), ("M75122", "left", "complete")],
+     "texts": ["{qualifier} rotator cuff tear with {side} shoulder pain on overhead movement",
+               "{side} shoulder pain and weakness, {qualifier} rotator cuff tear",
+               "Rotator cuff tear, {qualifier}, limited elevation of the {side} shoulder"]},
+    {"name": "ACL Injury", "concept_id": 40479768, "typical_days": 120,
+     "codes": [("S83511D", "right", "anterior"), ("S83512D", "left", "anterior"), ("S83519D", "", "anterior"),
+               ("S83501D", "right", ""), ("S83502D", "left", ""), ("S83509D", "", "")],
+     "texts": ["{qualifier} cruciate ligament injury of the {side} knee after a twisting movement",
+               "{side} knee pain and instability, {qualifier} cruciate ligament tear",
+               "Knee instability after sports injury, {qualifier} cruciate ligament, {side} side"]},
+    {"name": "Lumbar Disc Herniation", "concept_id": 0, "typical_days": 90,
+     "codes": [("M5126", "", "lumbar"), ("M5127", "", "lumbosacral")],
+     "texts": ["Disc herniation at the {qualifier} level with low back pain",
+               "Low back pain with {qualifier} disc herniation",
+               "{qualifier} disc herniation on imaging"]},
+    {"name": "Cervical Radiculopathy", "concept_id": 0, "typical_days": 75,
+     "codes": [("M5412", "", "cervical"), ("M5413", "", "cervicothoracic"), ("M5010", "", "cervical disc"),
+               ("M50122", "", "C5-C6 disc"), ("M50123", "", "C6-C7 disc")],
+     "texts": ["Neck pain radiating to the arm, {qualifier} radiculopathy",
+               "{qualifier} nerve root compression with arm numbness and reduced neck mobility",
+               "Cervical radicular pain, {qualifier}"]},
+    {"name": "Ankle Sprain", "concept_id": 81151, "typical_days": 45,
+     "codes": [("S93401D", "right", ""), ("S93402D", "left", ""), ("S93409D", "", ""),
+               ("S93491D", "right", "lateral"), ("S93492D", "left", "lateral"), ("S93499D", "", "lateral")],
+     "texts": ["{qualifier} sprain of the {side} ankle after an inversion injury",
+               "{side} ankle sprain with swelling and pain on weight bearing, {qualifier} ligament",
+               "Acute {qualifier} ankle sprain, {side} side, limited range of motion"]},
+    {"name": "Knee Osteoarthritis", "concept_id": 0, "typical_days": 120,
+     "codes": [("M170", "bilateral", "primary"), ("M1710", "", "primary"), ("M1711", "right", "primary"),
+               ("M1712", "left", "primary"), ("M179", "", "")],
+     "texts": ["{qualifier} osteoarthritis of the {side} knee with pain on walking and on stairs",
+               "{side} knee pain and morning stiffness, {qualifier} osteoarthritis",
+               "Degenerative disease of the {side} knee, {qualifier}"]},
 ]
 
 # Column lists for each output file
@@ -79,7 +94,7 @@ FIELDS = {
                     "visit_occurrence_id", "measurement_source_value", "unit_source_value"],
     "condition_text": ["condition_occurrence_id", "diagnosis_text"],
     "icd10_ground_truth": ["condition_occurrence_id", "true_icd10", "true_diagnosis", "code_removed"],
-    "icd10_mapping": ["source_code", "diagnosis_name", "standard_concept_id", "mapping_status"],
+    "icd10_mapping": ["source_code", "diagnosis_name", "standard_concept_id", "mapping_status", "mapping_note"],
     "concept_local": ["concept_id", "concept_name", "domain_id", "vocabulary_id", "concept_class_id"],
     "anomaly_log": ["table", "row_id", "column", "anomaly_type", "original_value", "injected_value"],
 }
@@ -99,6 +114,14 @@ def clamp(value, low, high):
     """Keep a value inside [low, high]."""
     return max(low, min(high, value))
 
+def render_text(rng, diagnosis, side, qualifier):
+    """Build the free-text diagnosis; side and qualifier are only mentioned part of the time."""
+    side_word = side if side and rng.random() < SIDE_MENTION_RATE else ""
+    qualifier_word = qualifier if qualifier and rng.random() < QUALIFIER_MENTION_RATE else ""
+    text = rng.choice(diagnosis["texts"]).format(side=side_word, qualifier=qualifier_word)
+    # collapse the double spaces and stray commas left by empty placeholders
+    text = " ".join(text.split()).replace(" ,", ",").replace(",,", ",").strip(", ")
+    return text[0].upper() + text[1:]
 
 def write_csv(path, rows, fieldnames):
     """Write a list of dicts to CSV (None becomes an empty cell, i.e. NULL)."""
@@ -163,15 +186,17 @@ def build_clean_data(rng):
 
         # One base episode, plus an optional re-injury and an optional new injury
         base = rng.choice(DIAGNOSES)
-        episodes = [(base, first_injury_date)]
+        base_code = rng.choice(base["codes"])
+        episodes = [(base, base_code, first_injury_date)]
         if rng.random() < REINJURY_RATE:
-            episodes.append((base, first_injury_date + timedelta(days=rng.randint(60, 400))))
+            episodes.append((base, base_code, first_injury_date + timedelta(days=rng.randint(60, 400))))
         if rng.random() < NEW_INJURY_RATE:
-            episodes.append((rng.choice(DIAGNOSES),
+            other = rng.choice(DIAGNOSES)
+            episodes.append((other, rng.choice(other["codes"]),
                              first_injury_date + timedelta(days=rng.randint(120, 900))))
 
         person_dates = []  # used to build the observation period
-        for diagnosis, start_date in episodes:
+        for diagnosis, (code, side, qualifier), start_date in episodes:
             sessions = simulate_episode(rng, diagnosis, start_date)
             if not sessions:
                 continue  # the episode falls entirely after the reference date
@@ -206,12 +231,11 @@ def build_clean_data(rng):
                 "condition_concept_id": diagnosis["concept_id"],
                 "condition_start_date": start_date, "condition_end_date": sessions[-1][0],
                 "condition_type_concept_id": 0, "visit_occurrence_id": first_visit_id,
-                "condition_source_value": diagnosis["icd10"], "condition_source_concept_id": 0,
+                "condition_source_value": code, "condition_source_concept_id": 0,
             })
             condition_texts.append({"condition_occurrence_id": condition_id,
-                                    "diagnosis_text": rng.choice(diagnosis["texts"])})
-            ground_truth.append({"condition_occurrence_id": condition_id,
-                                 "true_icd10": diagnosis["icd10"],
+                                    "diagnosis_text": render_text(rng, diagnosis, side, qualifier)})
+            ground_truth.append({"condition_occurrence_id": condition_id, "true_icd10": code,
                                  "true_diagnosis": diagnosis["name"], "code_removed": 0})
             condition_id += 1
 
@@ -316,10 +340,12 @@ def inject_anomalies(rng, tables):
 # Reference files and main entry point
 # ---------------------------------------------------------------------------
 def build_reference_tables():
-    """ICD-10 mapping table and the local concepts used for pain and mobility."""
-    mapping = [{"source_code": d["icd10"], "diagnosis_name": d["name"],
+    """ICD-10-CM mapping table (one row per code) and the local concepts for pain and mobility."""
+    mapping = [{"source_code": code, "diagnosis_name": d["name"],
                 "standard_concept_id": d["concept_id"],
-                "mapping_status": "mapped" if d["concept_id"] else "unmapped"} for d in DIAGNOSES]
+                "mapping_status": "mapped" if d["concept_id"] else "unmapped",
+                "mapping_note": "diagnosis-level mapping; laterality and episode are not in the concept"}
+               for d in DIAGNOSES for (code, _side, _qualifier) in d["codes"]]
     local_concepts = [
         {"concept_id": PAIN_CONCEPT_ID, "concept_name": "Pain intensity, numeric rating scale 0-10 (local)",
          "domain_id": "Measurement", "vocabulary_id": "LOCAL", "concept_class_id": "Clinical Observation"},

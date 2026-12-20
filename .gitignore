@@ -233,3 +233,6 @@ data/*.zip
 .DS_Store
 Thumbs.db
 data/generated/
+*.xlsx
+*.zip
+data/reference/
