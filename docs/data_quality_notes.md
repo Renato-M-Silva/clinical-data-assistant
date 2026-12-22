@@ -37,8 +37,10 @@ Contrast between datasets: GiBleed shows systematic problems (99-100% of rows af
 
 | Method | Level | Top-1 | Top-3 | n |
 |---|---|---|---|---|
-| TF-IDF baseline | category (3 chars) | 67.6% | 76.6% | 111 |
-| TF-IDF baseline | subcategory (4 chars) | 63.1% | 74.8% | 111 |
-| TF-IDF baseline | full code | 29.7% | 62.2% | 111 |
+| TF-IDF baseline | category | 63.7% | 78.0% | 91 |
+| TF-IDF baseline | full code | 37.4% | 58.2% | 91 |
+| TF-IDF tuned | category | 76.9% | 86.8% | 91 |
+| TF-IDF tuned | full code | 37.4% | 56.0% | 91 |
 
-Error analysis: many errors collapse to a single code (M5459, "other low back pain"), an artefact of word overlap with short descriptions, not a clinical confusion. With 111 test records, differences of a few points are noise.
+With 91 test records the sampling error is about +/-10 points. Only the category-level gain is clearly above noise. Results changed noticeably between two generated datasets (full-code top-1 of the baseline: 29.7% vs 37.4%), so small differences should not be over-read.
+Typical errors: herniation texts mentioning "low back pain" are assigned to M5450 (the symptom instead of the diagnosis); a generic "knee injury with instability" text, which carries no ligament information, is assigned to knee osteoarthritis. The latter is a limit of the generated text, not of the method.

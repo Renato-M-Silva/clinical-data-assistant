@@ -18,3 +18,5 @@
 | 2026-12-20 | Physio generator v2 uses full ICD-10-CM codes (laterality and 7th character) from the Portuguese catalogue; free text mentions the side only in part of the cases | Reflects real Portuguese hospital coding; makes the suggester task realistic | Keep 3-4 character WHO codes |
 | 2026-12-21 | Suggester reads the Portuguese catalogue from a local volume at run time; repository holds only code | Catalogue terms restrict redistribution | Commit a catalogue subset |
 | 2026-12-21 | Lumbar herniation texts no longer mention radiating pain; M511x kept as a neighbouring code in the suggester catalogue | Radicular pain corresponds to disc disorders with radiculopathy | Keep texts and codes inconsistent |
+| 2026-12-22 | Move shared suggester helpers to src/icd10_suggester_utils.py | Notebooks had drifted apart (cleaning and evaluation copied in several places) | Copy the functions into each notebook |
+| 2026-12-22 | Generator: templates that need a side or qualifier are used only when it is available, otherwise a plain text | Text checks found broken phrases (e.g. "of the  knee") | Always fill placeholders |
