@@ -13,6 +13,7 @@ import csv
 import os
 import random
 from datetime import date, timedelta
+import string
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -39,6 +40,7 @@ PERCENT_UNIT_CONCEPT = 8554
 # Diagnoses with full ICD-10-CM codes from the Portuguese official catalogue (v11.0.0).
 # standard_concept_id comes from the GiBleed concept subset (query Q9); 0 = no standard concept in our subset.
 # Each code is a tuple (code, side, qualifier); side is "right", "left", "bilateral" or "" (unspecified).
+# "texts" are templates that need the side and/or the qualifier; "plain" texts need nothing.
 DIAGNOSES = [
     {"name": "Rotator Cuff Tear", "concept_id": 4146173, "typical_days": 60,
      "codes": [("M75100", "", "unspecified"), ("M75101", "right", "unspecified"), ("M75102", "left", "unspecified"),
@@ -46,36 +48,58 @@ DIAGNOSES = [
                ("M75120", "", "complete"), ("M75121", "right", "complete"), ("M75122", "left", "complete")],
      "texts": ["{qualifier} rotator cuff tear with {side} shoulder pain on overhead movement",
                "{side} shoulder pain and weakness, {qualifier} rotator cuff tear",
-               "Rotator cuff tear, {qualifier}, limited elevation of the {side} shoulder"]},
+               "Rotator cuff tear, {qualifier}, limited elevation of the shoulder",
+               "Shoulder pain on overhead movement, {side} rotator cuff tear"],
+     "plain": ["Rotator cuff tear with shoulder pain on overhead movement",
+               "Shoulder pain and weakness, suspected rotator cuff tear",
+               "Rotator cuff tear with limited shoulder elevation"]},
     {"name": "ACL Injury", "concept_id": 40479768, "typical_days": 120,
      "codes": [("S83511D", "right", "anterior"), ("S83512D", "left", "anterior"), ("S83519D", "", "anterior"),
                ("S83501D", "right", ""), ("S83502D", "left", ""), ("S83509D", "", "")],
      "texts": ["{qualifier} cruciate ligament injury of the {side} knee after a twisting movement",
                "{side} knee pain and instability, {qualifier} cruciate ligament tear",
-               "Knee instability after sports injury, {qualifier} cruciate ligament, {side} side"]},
+               "Knee instability after sports injury, {qualifier} cruciate ligament",
+               "{side} knee injury with instability after a twist"],
+     "plain": ["Knee injury with instability after a twisting movement",
+               "Knee pain and instability, cruciate ligament tear",
+               "Knee instability after sports injury"]},
     {"name": "Lumbar Disc Herniation", "concept_id": 0, "typical_days": 90,
      "codes": [("M5126", "", "lumbar"), ("M5127", "", "lumbosacral")],
-     "texts": ["Disc herniation at the {qualifier} level with low back pain",
+     "texts": ["{qualifier} disc herniation with low back pain",
                "Low back pain with {qualifier} disc herniation",
-               "{qualifier} disc herniation on imaging"]},
+               "Disc herniation on imaging at the {qualifier} level"],
+     "plain": ["Disc herniation with low back pain",
+               "Low back pain with disc herniation on imaging",
+               "Disc herniation on imaging"]},
     {"name": "Cervical Radiculopathy", "concept_id": 0, "typical_days": 75,
      "codes": [("M5412", "", "cervical"), ("M5413", "", "cervicothoracic"), ("M5010", "", "cervical disc"),
                ("M50122", "", "C5-C6 disc"), ("M50123", "", "C6-C7 disc")],
      "texts": ["Neck pain radiating to the arm, {qualifier} radiculopathy",
                "{qualifier} nerve root compression with arm numbness and reduced neck mobility",
-               "Cervical radicular pain, {qualifier}"]},
+               "Cervical radicular pain, {qualifier}"],
+     "plain": ["Neck pain radiating to the arm with arm numbness",
+               "Cervical radicular pain",
+               "Nerve root compression with arm numbness and reduced neck mobility"]},
     {"name": "Ankle Sprain", "concept_id": 81151, "typical_days": 45,
      "codes": [("S93401D", "right", ""), ("S93402D", "left", ""), ("S93409D", "", ""),
                ("S93491D", "right", "lateral"), ("S93492D", "left", "lateral"), ("S93499D", "", "lateral")],
      "texts": ["{qualifier} sprain of the {side} ankle after an inversion injury",
                "{side} ankle sprain with swelling and pain on weight bearing, {qualifier} ligament",
-               "Acute {qualifier} ankle sprain, {side} side, limited range of motion"]},
+               "Acute {qualifier} ankle sprain with limited range of motion",
+               "{side} ankle sprain after an inversion injury"],
+     "plain": ["Ankle sprain after an inversion injury",
+               "Ankle sprain with swelling and pain on weight bearing",
+               "Acute ankle sprain with limited range of motion"]},
     {"name": "Knee Osteoarthritis", "concept_id": 0, "typical_days": 120,
      "codes": [("M170", "bilateral", "primary"), ("M1710", "", "primary"), ("M1711", "right", "primary"),
                ("M1712", "left", "primary"), ("M179", "", "")],
      "texts": ["{qualifier} osteoarthritis of the {side} knee with pain on walking and on stairs",
                "{side} knee pain and morning stiffness, {qualifier} osteoarthritis",
-               "Degenerative disease of the {side} knee, {qualifier}"]},
+               "Degenerative disease of the knee, {qualifier}",
+               "Osteoarthritis of the {side} knee with pain on walking"],
+     "plain": ["Knee osteoarthritis with pain on walking and on stairs",
+               "Knee pain and morning stiffness, osteoarthritis",
+               "Degenerative disease of the knee joint"]},
 ]
 
 # Column lists for each output file
@@ -115,12 +139,25 @@ def clamp(value, low, high):
     return max(low, min(high, value))
 
 def render_text(rng, diagnosis, side, qualifier):
-    """Build the free-text diagnosis; side and qualifier are only mentioned part of the time."""
-    side_word = side if side and rng.random() < SIDE_MENTION_RATE else ""
-    qualifier_word = qualifier if qualifier and rng.random() < QUALIFIER_MENTION_RATE else ""
-    text = rng.choice(diagnosis["texts"]).format(side=side_word, qualifier=qualifier_word)
-    # collapse the double spaces and stray commas left by empty placeholders
-    text = " ".join(text.split()).replace(" ,", ",").replace(",,", ",").strip(", ")
+    """
+    Build the free-text diagnosis. The side and the qualifier are mentioned only part of the time.
+    Only templates whose placeholders can all be filled are used; otherwise a plain text is chosen,
+    so there are never gaps like 'of the  knee' in the generated text.
+    """
+    fields = {}
+    if side and rng.random() < SIDE_MENTION_RATE:
+        fields["side"] = side
+    if qualifier and rng.random() < QUALIFIER_MENTION_RATE:
+        fields["qualifier"] = qualifier
+
+    usable_templates = []
+    for template in diagnosis["texts"]:
+        needed = {name for _, name, _, _ in string.Formatter().parse(template) if name}
+        if needed and needed.issubset(fields):      # every placeholder of this template is available
+            usable_templates.append(template)
+
+    chosen = rng.choice(usable_templates) if usable_templates else rng.choice(diagnosis["plain"])
+    text = chosen.format(**fields)
     return text[0].upper() + text[1:]
 
 def write_csv(path, rows, fieldnames):

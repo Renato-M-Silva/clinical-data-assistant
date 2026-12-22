@@ -32,3 +32,13 @@ Limitation: the rules were written from the list of injected anomaly types, so t
 Contrast between datasets: GiBleed shows systematic problems (99-100% of rows affected by a single issue), while the physio module shows sparse random errors (1-3% per rule). Systematic issues point to dataset limitations; sparse ones to record-level errors to correct.
 
 ![Data quality dashboard](img/dq_dashboard.png)
+
+## ICD-10 suggester
+
+| Method | Level | Top-1 | Top-3 | n |
+|---|---|---|---|---|
+| TF-IDF baseline | category (3 chars) | 67.6% | 76.6% | 111 |
+| TF-IDF baseline | subcategory (4 chars) | 63.1% | 74.8% | 111 |
+| TF-IDF baseline | full code | 29.7% | 62.2% | 111 |
+
+Error analysis: many errors collapse to a single code (M5459, "other low back pain"), an artefact of word overlap with short descriptions, not a clinical confusion. With 111 test records, differences of a few points are noise.
