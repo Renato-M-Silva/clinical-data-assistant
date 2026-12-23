@@ -33,15 +33,14 @@ Contrast between datasets: GiBleed shows systematic problems (99-100% of rows af
 
 ![Data quality dashboard](img/dq_dashboard.png)
 
-## ICD-10 suggester
 
-| Method | Level | Top-1 | Top-3 | n |
+## ICD-10-CM suggester: benchmark on all 684 generated diagnoses
+
+| Method | Category top-1 | Subcategory top-1 | Full code top-1 | Full code top-3 |
 |---|---|---|---|---|
-| TF-IDF baseline | category | 63.7% | 78.0% | 91 |
-| TF-IDF baseline | full code | 37.4% | 58.2% | 91 |
-| TF-IDF tuned | category | 76.9% | 86.8% | 91 |
-| TF-IDF tuned | full code | 37.4% | 56.0% | 91 |
+| TF-IDF baseline | 57.3% | 50.0% | 28.2% | 49.4% |
+| TF-IDF tuned | 72.5% | 57.3% | 33.0% | 53.1% |
+| Sentence embeddings (MiniLM) | 84.8% | 62.0% | 32.5% | 52.5% |
 
-With 91 test records the sampling error is about +/-10 points. Only the category-level gain is clearly above noise. Results changed noticeably between two generated datasets (full-code top-1 of the baseline: 29.7% vs 37.4%), so small differences should not be over-read.
-Typical errors: herniation texts mentioning "low back pain" are assigned to M5450 (the symptom instead of the diagnosis); a generic "knee injury with instability" text, which carries no ligament information, is assigned to knee osteoarthritis. The latter is a limit of the generated text, not of the method.
-Embeddings (91 test records): all-MiniLM-L6-v2 reached 87.9% top-1 at category level (TF-IDF tuned: 76.9%); at full-code level no method exceeded ~37% because the free text mentions the side in only part of the cases. A biomedical sentence model (S-PubMedBert-MS-MARCO) scored lower (69.2%) than the small general model. Abstaining on the least similar 50% of cases raised MiniLM category accuracy from 87.9% to 96% (50 answered cases, threshold chosen on the same data, so optimistic); the PubMedBERT score is not a reliable confidence signal.
+Sampling error is about +/-4 points. The category gains are clearly above noise; the subcategory gain of the embeddings over tuned TF-IDF (4.7 points) is borderline; the three methods are indistinguishable at full-code level.
+Only 22.7% of the generated texts mention the side, which limits full-code accuracy for codes with laterality. All data are synthetic and generated from short templates, so these numbers say little about real clinical text. The method is not trained, so evaluating on all records involves no leakage.
