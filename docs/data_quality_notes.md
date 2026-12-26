@@ -6,9 +6,8 @@ Dataset: OHDSI Eunomia GiBleed (OMOP CDM v5.5), synthetic data.
 |---|---------|------------------|--------|
 | 1 | `age_at_obs_start` was 0 for every person | Gold table check: observation periods start on the birth date | Replaced by `age_at_obs_end` and `age_at_first_condition` |
 | 2 | Osteoarthritis recorded for 100% of persons (2,694 of 2,694, one record each) | `top_conditions` table | Unrealistic prevalence; cause not confirmed. Do not use for prevalence analyses |
-| 3 | 64 of 65,332 condition records (0.1%) have no visit link | Silver check | Open: verify whether the other records point to visits that exist (only 1,037 visits for 2,694 persons) |
-| 4 | 47 of 2,694 persons (1.7%) are older than 100 at the end of observation (oldest: person_id 42, 110 years) | Quality check on patient_overview | Possible cause (unconfirmed): the death table is empty, so nobody dies in the data. Flag age > 100 in plausibility checks |
 | 3 | 64,717 of 65,332 condition records (99.1%) reference a visit_occurrence_id that does not exist in visit_occurrence (only 1,037 visits) | Orphan check (Q0) | Cause not confirmed; likely a partial sample. Never INNER JOIN conditions to visits; take dates from the condition table |
+| 4 | 47 of 2,694 persons (1.7%) are older than 100 at the end of observation (oldest: person_id 42, 110 years) | Quality check on patient_overview | Possible cause (unconfirmed): the death table is empty, so nobody dies in the data. Flag age > 100 in plausibility checks |
 | 5 | drug_exposure: quantity and days_supply are 0 in the sampled rows | First rows of the table | To verify across the table in Phase 3 (completeness) |
 | 6 | condition_source_value mixes code systems (ICD-10-like and SNOMED) | First rows of the table | Count by pattern (Q8); informs the ICD-10 mapping |
 | 7 | None of the 55 measurement concepts has a numeric value (0 of 44,053 records have value_as_number) | Q7 and Q10 completeness checks | Source values are empty (no conversion failures). Measurements can be counted but not analysed by value |
